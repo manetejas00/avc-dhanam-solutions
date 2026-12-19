@@ -1,6 +1,7 @@
 import { HttpError, json, upstream } from './publicFinancialApi.js';
 
 export function isoIssueDate(value) {
+  if(typeof value==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
   if(typeof value!=='string'||!/^\d{2}-[a-z]{3}-\d{4}$/i.test(value)) return null;
   const date=new Date(value+' 00:00:00 GMT');
   return Number.isFinite(+date)?date.toISOString().slice(0,10):null;
@@ -24,6 +25,28 @@ export async function handleIpoRequest(request, fetcher=fetch) {
   try {
     if(request.method!=='GET')return json({error:'Method not allowed'},405);
     const checkedAt=new Date().toISOString(),today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
+    // Primary source is the free, no-key public IPO calendar. It is refreshed
+    // daily and links back to the original exchange/SEBI documents.
+    try {
+      const publicFeed=await upstream('https://rahulgokhale.in/api/v1/ipos/latest.json',{},fetcher);
+      if(Array.isArray(publicFeed.issues)){
+        const data=publicFeed.issues.map(issue=>{
+          const dates=issue.dates||{}, band=issue.price_band||issue.issue_price||{};
+          const symbol=issue.symbol?.nse||issue.symbol?.bse||issue.id;
+          return normalizeIssue({
+            symbol,
+            companyName:issue.name,
+            series:issue.board==='SME'?'SME':'EQ',
+            issueStartDate:dates.open||'',
+            issueEndDate:dates.close||'',
+            listingDate:dates.listing||'',
+            priceBand:band.min!=null?`${band.min} to ${band.max??band.min}`:'',
+            lotSize:issue.lot_size,
+          },checkedAt,today);
+        }).filter(Boolean);
+        return json({source:'NSE',checkedAt,stale:false,warnings:[],coverage:'NSE/BSE IPO calendar via rahulgokhale.in; original exchange and SEBI links apply.',data},200,300);
+      }
+    } catch { /* fall through to the official NSE endpoints */ }
     const feeds=[['past','public-past-issues'],['upcoming','all-upcoming-issues?category=ipo'],['current','ipo-current-issue']];
     const results=await Promise.allSettled(feeds.map(async ([,path])=>{
       const data=await upstream('https://www.nseindia.com/api/'+path,{},fetcher);
