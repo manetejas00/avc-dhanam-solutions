@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Search, Filter, LogOut, CheckCircle, Clock, XCircle, MoreVertical, Database } from 'lucide-react';
+import { Search, LogOut, CheckCircle, Clock, XCircle, Database } from 'lucide-react';
 import { getApiUrl } from '../../services/apiClient';
 
 interface Submission {

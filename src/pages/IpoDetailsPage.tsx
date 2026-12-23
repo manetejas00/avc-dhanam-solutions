@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import {
@@ -10,21 +10,15 @@ import {
   Calendar,
   CheckCircle2,
   ChevronRight,
-  Clock,
   Download,
   ExternalLink,
   FileText,
-  HelpCircle,
-  Info,
   Layers,
   Minus,
   PieChart,
   Plus,
-  RefreshCw,
   ShieldCheck,
   Sparkles,
-  TrendingUp,
-  User,
   Users,
   XCircle
 } from 'lucide-react';
@@ -34,7 +28,6 @@ import { fetchIpoDetail, IPO } from '../services/ipoService';
 
 export default function IpoDetailsPage() {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const pageRef = useRef<HTMLDivElement>(null);
 
   const [ipo, setIpo] = useState<IPO | null>(null);

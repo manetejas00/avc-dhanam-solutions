@@ -1,16 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
 import {
   ArrowUpRight,
   Calendar,
-  CheckCircle2,
   ChevronDown,
   ChevronRight,
   Clock,
-  ExternalLink,
-  Filter,
   HelpCircle,
   Info,
   Layers,
@@ -27,7 +24,6 @@ import { fetchIpoFeed, filterIpos, ipoStats, IPO, IPOStats } from '../services/i
 type TabType = 'upcoming' | 'open' | 'closed' | 'listed_7days' | 'all';
 
 export default function IpoPage() {
-  const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const activeTabParam = (searchParams.get('tab') as TabType) || 'open';
   
