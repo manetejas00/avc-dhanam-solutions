@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Search, LogOut, CheckCircle, Clock, XCircle, Database } from 'lucide-react';
 import { getApiUrl } from '../../services/apiClient';
@@ -31,11 +31,7 @@ const AdminDashboard = () => {
   const [activeTab, setActiveTab] = useState<'submissions' | 'api'>('submissions');
   const navigate = useNavigate();
 
-  useEffect(() => {
-    fetchSubmissions();
-  }, []);
-
-  const fetchSubmissions = async () => {
+  const fetchSubmissions = useCallback(async () => {
     try {
       const res = await fetch(getApiUrl('/api/admin/submissions'));
       if (res.status === 401 || res.status === 403) {
@@ -52,9 +48,9 @@ const AdminDashboard = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [navigate]);
 
-  const fetchApiLogs = async () => {
+  const fetchApiLogs = useCallback(async () => {
     setLoadingLogs(true);
     try {
       const res = await fetch(getApiUrl('/api/admin/sync-logs'));
@@ -72,13 +68,17 @@ const AdminDashboard = () => {
     } finally {
       setLoadingLogs(false);
     }
-  };
+  }, [navigate]);
+
+  useEffect(() => {
+    void fetchSubmissions();
+  }, [fetchSubmissions]);
 
   useEffect(() => {
     if (activeTab === 'api') {
-      fetchApiLogs();
+      void fetchApiLogs();
     }
-  }, [activeTab]);
+  }, [activeTab, fetchApiLogs]);
 
   const handleLogout = async () => {
     await fetch(getApiUrl('/api/admin/logout'), { method: 'POST' });

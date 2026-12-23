@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import gsap from 'gsap';
 import { useGSAP } from '@gsap/react';
@@ -47,7 +47,7 @@ export default function IpoPage() {
     if (activeTabParam !== activeTab) {
       setActiveTab(activeTabParam);
     }
-  }, [activeTabParam]);
+  }, [activeTabParam, activeTab]);
 
   const handleTabChange = (newTab: TabType) => {
     setActiveTab(newTab);
@@ -55,7 +55,7 @@ export default function IpoPage() {
   };
 
   // Fetch IPO Data from backend service
-  const loadData = async (signal?: AbortSignal) => {
+  const loadData = useCallback(async (signal?: AbortSignal) => {
     setLoading(true);
     setError(null);
     try {
@@ -76,13 +76,13 @@ export default function IpoPage() {
         setLoading(false);
       }
     }
-  };
+  }, [activeTab, segmentFilter, exchangeFilter, searchQuery]);
 
   useEffect(() => {
     const controller = new AbortController();
-    loadData(controller.signal);
+    void loadData(controller.signal);
     return () => controller.abort();
-  }, [activeTab, segmentFilter, exchangeFilter, searchQuery]);
+  }, [loadData]);
 
   // Update dynamic SEO Metadata
   useEffect(() => {

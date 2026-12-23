@@ -47,7 +47,7 @@ const isForex = (symbol: string) => symbol === 'INR=X' || symbol === 'USDINR=X';
 
 // Formats value according to financial market conventions:
 // Indices are point levels (no ₹ or $ prefix), Forex is ₹ exchange rate, Commodities are $ per unit.
-export const formatMarketValue = (quote: { symbol: string; price: number; currency?: string }): string => {
+const formatMarketValue = (quote: { symbol: string; price: number; currency?: string }): string => {
   if (indexSymbols.has(quote.symbol)) {
     const isIndian = quote.symbol === '^NSEI' || quote.symbol === '^BSESN';
     return new Intl.NumberFormat(isIndian ? 'en-IN' : 'en-US', {
@@ -77,7 +77,7 @@ export const formatMarketValue = (quote: { symbol: string; price: number; curren
   }).format(quote.price);
 };
 
-export const formatValueOnly = (val: number, symbol: string): string => {
+const formatValueOnly = (val: number, symbol: string): string => {
   if (indexSymbols.has(symbol)) {
     const isIndian = symbol === '^NSEI' || symbol === '^BSESN';
     return new Intl.NumberFormat(isIndian ? 'en-IN' : 'en-US', {
@@ -92,7 +92,7 @@ export const formatValueOnly = (val: number, symbol: string): string => {
   return val.toFixed(2);
 };
 
-export const getSymbolUnit = (symbol: string): string => {
+const getSymbolUnit = (symbol: string): string => {
   if (indexSymbols.has(symbol)) return 'PTS';
   if (isForex(symbol)) return 'INR / USD';
   if (symbol === 'GC=F') return 'USD / OZ';
@@ -100,7 +100,7 @@ export const getSymbolUnit = (symbol: string): string => {
   return '';
 };
 
-export const formatPointsChange = (quote: { symbol: string; change: number }): string => {
+const formatPointsChange = (quote: { symbol: string; change: number }): string => {
   const prefix = quote.change >= 0 ? '+' : '-';
   const absVal = Math.abs(quote.change);
   const isIndian = quote.symbol === '^NSEI' || quote.symbol === '^BSESN';
@@ -298,11 +298,17 @@ export default function LiveMarketOverview() {
     }
   };
 
+  // Latest-ref pattern: the mount-only effect below always calls the current loaders
+  // without needing to re-subscribe (or list them as dependencies) on every render.
+  const loadMarketRef = useRef(loadMarket);
+  const loadMoversRef = useRef(loadMovers);
+  useEffect(() => { loadMarketRef.current = loadMarket; loadMoversRef.current = loadMovers; });
+
   useEffect(() => {
     const controller = new AbortController();
-    void loadMarket(controller.signal);
-    void loadMovers(controller.signal);
-    const interval = window.setInterval(() => { void loadMarket(); void loadMovers(); }, 15 * 60 * 1000);
+    void loadMarketRef.current(controller.signal);
+    void loadMoversRef.current(controller.signal);
+    const interval = window.setInterval(() => { void loadMarketRef.current(); void loadMoversRef.current(); }, 15 * 60 * 1000);
     return () => {
       controller.abort();
       chartRequest.current?.abort();
